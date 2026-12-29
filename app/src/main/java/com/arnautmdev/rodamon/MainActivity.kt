@@ -210,6 +210,7 @@ private fun RodamonApp(repository: RodamonRepository) {
                     modifier = contentModifier
                 )
                 MainTab.PROFILE -> ProfileScreen(
+                    municipalities = municipalities,
                     stats = stats,
                     themeMode = themeMode,
                     onThemeModeSelected = { repository.setThemeMode(it) },

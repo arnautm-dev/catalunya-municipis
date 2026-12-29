@@ -20,13 +20,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +45,8 @@ import com.arnautmdev.rodamon.data.model.UserStats
 import com.arnautmdev.rodamon.ui.components.CataloniaMap
 import com.arnautmdev.rodamon.ui.components.SearchIcon
 import com.arnautmdev.rodamon.ui.theme.RodamonThemeTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -53,8 +60,17 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = RodamonThemeTokens.colors
+    val scope = rememberCoroutineScope()
     var focusRequestId by remember { mutableStateOf<String?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
+    var showRuletaDialog by remember { mutableStateOf<Boolean>(false) }
+    var mysteryDestination by remember { mutableStateOf<MunicipalityWithRecord?>(null) }
+    var isSpinning by remember { mutableStateOf(false) }
+    var rollingDisplayTitle by remember { mutableStateOf("") }
+
+    val percentage = if (stats.totalMunicipalities > 0) {
+        (stats.visitedCount * 100f / stats.totalMunicipalities).toInt()
+    } else 0
 
     Column(
         modifier = modifier
@@ -63,7 +79,7 @@ fun HomeScreen(
             .padding(horizontal = 20.dp)
             .padding(top = 14.dp, bottom = 12.dp)
     ) {
-        // Header matching "01 · Inici"
+        // Header matching original style
         Text(
             text = "rodamón",
             style = MaterialTheme.typography.headlineLarge,
@@ -77,6 +93,63 @@ fun HomeScreen(
         )
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        // Ruleta Viatgera card with rolling roulette slot-machine animation
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.surfaceSecondary)
+                .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                .clickable(enabled = !isSpinning) {
+                    scope.launch {
+                        isSpinning = true
+                        val unvisited = municipalities.filter { !it.visited }
+                        val pool = unvisited.ifEmpty { municipalities }
+                        if (pool.isNotEmpty()) {
+                            val rollDelays = listOf(50L, 70L, 95L, 125L, 160L, 210L, 270L, 350L, 450L)
+                            for (delayMs in rollDelays) {
+                                rollingDisplayTitle = municipalities.random().name
+                                delay(delayMs)
+                            }
+                            val target = pool.random()
+                            rollingDisplayTitle = target.name
+                            delay(300)
+                            mysteryDestination = target
+                            showRuletaDialog = true
+                        }
+                        isSpinning = false
+                    }
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Destí aleatori (Ruleta Viatgera)",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Tria un nou municipi al mapa",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+                Text(
+                    text = "Gira ➔",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.primary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text(
             text = "Explora el mapa",
@@ -214,7 +287,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Map container matching figcraft (#E9EDE5 outer card with #A3AE91 map area + legend)
+        // Map container
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -279,7 +352,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Dark green summary card "EL TEU RECORREGUT"
+        // Dark green summary card
         val progress = if (stats.totalMunicipalities > 0) {
             stats.visitedCount.toFloat() / stats.totalMunicipalities.toFloat()
         } else 0f
@@ -307,7 +380,7 @@ fun HomeScreen(
                     color = colors.onPrimary
                 )
                 Text(
-                    text = "de ${stats.totalMunicipalities} municipis visitats",
+                    text = "de ${stats.totalMunicipalities} municipis visitats ($percentage%)",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onPrimary.copy(alpha = 0.85f),
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -330,5 +403,117 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (isSpinning) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = {
+                Text(text = "Ruleta Viatgera", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Seleccionant destí aleatori...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = rollingDisplayTitle,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.primary
+                    )
+                }
+            },
+            confirmButton = {},
+            containerColor = colors.surface,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+
+    if (showRuletaDialog && mysteryDestination != null) {
+        val dest = mysteryDestination!!
+        AlertDialog(
+            onDismissRequest = { showRuletaDialog = false },
+            title = {
+                Column {
+                    Text(text = "Destí aleatori trobat", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = "Seleccionat per la Ruleta Viatgera", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceSecondary)
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = dest.name,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Comarca: ${dest.comarca}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (dest.visited) "Municipi ja visitat" else "Municipi pendent d'explorar",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (dest.visited) colors.primary else colors.textSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRuletaDialog = false
+                        selectedId = dest.id
+                        onSelectMunicipality(dest)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                ) {
+                    Text("Veure al mapa", color = colors.onPrimary)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            showRuletaDialog = false
+                            isSpinning = true
+                            val unvisited = municipalities.filter { !it.visited }
+                            val pool = unvisited.ifEmpty { municipalities }
+                            if (pool.isNotEmpty()) {
+                                val rollDelays = listOf(50L, 70L, 95L, 125L, 160L, 210L, 270L, 350L, 450L)
+                                for (delayMs in rollDelays) {
+                                    rollingDisplayTitle = municipalities.random().name
+                                    delay(delayMs)
+                                }
+                                val target = pool.random()
+                                rollingDisplayTitle = target.name
+                                delay(300)
+                                mysteryDestination = target
+                                showRuletaDialog = true
+                            }
+                            isSpinning = false
+                        }
+                    }
+                ) {
+                    Text("Tirar de nou", color = colors.primary)
+                }
+            },
+            containerColor = colors.surface,
+            shape = RoundedCornerShape(20.dp)
+        )
     }
 }

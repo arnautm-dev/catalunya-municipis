@@ -330,3 +330,17 @@ fun AchievementGlyph(
         }
     }
 }
+
+@Composable
+fun ShareIcon(color: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = w * 0.10f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawCircle(color = color, radius = w * 0.14f, center = Offset(w * 0.78f, h * 0.26f), style = stroke)
+        drawCircle(color = color, radius = w * 0.14f, center = Offset(w * 0.22f, h * 0.50f), style = stroke)
+        drawCircle(color = color, radius = w * 0.14f, center = Offset(w * 0.78f, h * 0.74f), style = stroke)
+        drawLine(color = color, start = Offset(w * 0.34f, h * 0.44f), end = Offset(w * 0.66f, h * 0.32f), strokeWidth = w * 0.10f, cap = StrokeCap.Round)
+        drawLine(color = color, start = Offset(w * 0.34f, h * 0.56f), end = Offset(w * 0.66f, h * 0.68f), strokeWidth = w * 0.10f, cap = StrokeCap.Round)
+    }
+}
